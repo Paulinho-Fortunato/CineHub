@@ -1,13 +1,14 @@
 """Gera os ícones PWA da AyshaCine (192 e 512) de forma programática.
 
-Desenho: fundo em gradiente diagonal violeta -> rosa -> laranja/dourado,
-triângulo de 'play' branco ao centro e uma estrela de quatro pontas dourada.
+Desenho: fundo em gradiente diagonal preto -> azul-marinho -> azul ->
+castanho/caramelo, triângulo de 'play' branco ao centro e uma estrela de
+quatro pontas castanho-clara.
 Sem texto, para ficar nítido em qualquer tamanho.
 """
 from PIL import Image, ImageDraw
 
 SIZE = 512
-STOPS = [(124, 58, 237), (236, 39, 120), (255, 122, 69), (255, 179, 71)]
+STOPS = [(2, 3, 4), (8, 17, 29), (18, 49, 94), (37, 99, 235), (146, 64, 14), (217, 160, 91)]
 
 
 def lerp(a, b, t):
@@ -49,9 +50,9 @@ def make(size):
     w, h = s * 0.34, s * 0.44
     draw.polygon([(cx - w / 2, cy - h / 2), (cx - w / 2, cy + h / 2),
                   (cx + w / 2, cy)], fill=(255, 255, 255, 255))
-    # Estrela dourada no canto superior direito.
-    star4(draw, s * 0.78, s * 0.24, s * 0.075, (255, 225, 160, 255))
-    star4(draw, s * 0.20, s * 0.80, s * 0.045, (255, 255, 255, 200))
+    # Estrela castanho-clara no canto superior direito.
+    star4(draw, s * 0.78, s * 0.24, s * 0.075, (240, 199, 141, 255))
+    star4(draw, s * 0.20, s * 0.80, s * 0.045, (219, 234, 254, 200))
     if size != SIZE:
         img = img.resize((size, size), Image.LANCZOS)
     return img

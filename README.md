@@ -43,6 +43,8 @@ HTML, CSS e JavaScript puros, instalável como PWA.
   carregamento e estados vazios/de erro com recuperação.
 - PWA com manifesto e ícones novos (`scripts/generate-icons.py` regenera
   os ícones de 192/512 px).
+- Paleta visual em **preto, azul e castanho** (fundo preto-azulado, azul
+  como cor principal e castanho/caramelo nos destaques).
 
 ## Rotas
 
