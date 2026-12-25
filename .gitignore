@@ -1,3 +1,8 @@
 assets/js/config.js
+.env
+.env.local
+.env.*.local
+.vercel
 .DS_Store
 Thumbs.db
+node_modules
