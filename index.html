@@ -76,14 +76,14 @@
                  autocomplete="off" enterkeyhint="search"
                  aria-autocomplete="list" aria-controls="search-suggestions" aria-expanded="false">
           <span class="search-kbd" aria-hidden="true">/</span>
+          <button id="search-clear" class="search-clear" type="button" aria-label="Limpar pesquisa" hidden>
+            <svg viewBox="0 0 24 24" data-icon="x"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
           <button type="submit" aria-label="Pesquisar">
             <svg viewBox="0 0 24 24" data-icon="search"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
             <span>Pesquisar</span>
           </button>
         </form>
-        <button id="search-clear" class="search-clear" type="button" aria-label="Limpar pesquisa" hidden>
-          <svg viewBox="0 0 24 24" data-icon="x"><path d="M6 6l12 12M18 6 6 18"/></svg>
-        </button>
         <div id="search-suggestions" class="suggestions" role="listbox" aria-label="Sugestões de pesquisa" hidden></div>
       </div>
     </nav>
