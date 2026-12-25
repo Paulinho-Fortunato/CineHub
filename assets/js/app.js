@@ -81,10 +81,32 @@ function errorText(error) {
   return error?.message || "Ocorreu um erro inesperado.";
 }
 
+const revealObserver = "IntersectionObserver" in window
+  ? new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          revealObserver.unobserve(entry.target);
+        }
+      }
+    }, { threshold: 0.08, rootMargin: "0px 0px -32px 0px" })
+  : null;
+
+function observeReveals(scope = main) {
+  if (!revealObserver) return;
+  scope.querySelectorAll(".catalog-section, .card, .continue-card, .empty-state").forEach(node => {
+    if (!node.classList.contains("reveal")) {
+      node.classList.add("reveal");
+      revealObserver.observe(node);
+    }
+  });
+}
+
 function setPage(node) {
   clear(main);
   main.append(node);
   window.scrollTo(0, 0);
+  requestAnimationFrame(() => observeReveals(main));
 }
 
 function isCurrent(version) {
@@ -166,9 +188,9 @@ async function loadHome(version, signal) {
   if (continueEntries.length) root.append(continueSection(continueEntries));
 
   const groups = [
-    { view: section("Filmes Populares", "movie", "film"), load: popularMovies },
-    { view: section("Séries Populares", "tv", "tv"), load: popularTV },
-    { view: section("Lançamentos Recentes", "movie", "sparkles"), load: nowPlaying }
+    { view: section("Filmes Populares", "movie", "film", moviesHref()), load: popularMovies },
+    { view: section("Séries Populares", "tv", "tv", seriesHref()), load: popularTV },
+    { view: section("Lançamentos Recentes", "movie", "sparkles", moviesHref()), load: nowPlaying }
   ];
   for (const group of groups) root.append(group.view.node);
   setPage(root);
@@ -190,7 +212,10 @@ async function loadHome(version, signal) {
     const run = async () => {
       try {
         const data = await group.load(signal);
-        if (isCurrent(version)) group.view.setItems(data.results);
+        if (isCurrent(version)) {
+          group.view.setItems(data.results);
+          observeReveals(main);
+        }
       } catch (error) {
         if (error.name !== "AbortError" && isCurrent(version)) {
           group.view.setError(errorText(error), run);
@@ -269,6 +294,7 @@ function createInfiniteGrid({ grid, status, sentinel, more, version, fetchPage, 
       }
 
       onData?.(data, { appended, session });
+      observeReveals(main);
 
       if (!grid.children.length && session.page >= session.totalPages) {
         showStatus("Não foram encontrados resultados.");
@@ -682,6 +708,7 @@ async function loadContent(route, version, signal) {
     setPage(view.node);
     view.cast(Array.isArray(data.credits?.cast) ? data.credits.cast : []);
     view.recommendations(data.recommendations?.results);
+    observeReveals(main);
   } catch (error) {
     if (error.name === "AbortError" || !isCurrent(version)) return;
     clear(root);
