@@ -45,7 +45,7 @@ HTML, CSS e JavaScript puros, instalável como PWA.
   os ícones de 192/512 px).
 - Paleta visual em **preto, azul e castanho** (fundo preto-azulado, azul
   como cor principal e castanho/caramelo nos destaques); os botões têm
-  preenchimento preto, com contorno azul apenas no estado ativo/hover.
+  preenchimento azul (sem gradiente castanho).
 
 ## Rotas
 
