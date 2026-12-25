@@ -12,8 +12,11 @@ import {
 } from "./render.js";
 import {
   getMyList, clearMyList, getContinueWatching, saveContinueWatching, removeContinueWatching,
-  getRecentSearches, addRecentSearch, clearRecentSearches
+  getRecentSearches, addRecentSearch, clearRecentSearches,
+  getNextUnwatched, getPreferredProvider, setPreferredProvider,
+  isServerBroken, markServerBroken
 } from "./store.js";
+import { PROVIDERS } from "./player.js";
 
 const APP_NAME = "AyshaCine";
 
@@ -73,6 +76,24 @@ document.addEventListener("ayshacine:continue-removed", event => {
   if (!document.querySelector(".continue-card")) {
     document.querySelector("[data-continue-section]")?.remove();
   }
+});
+
+document.addEventListener("ayshacine:watched-changed", event => {
+  const detail = event.detail || {};
+  if (detail.kind === "movie") {
+    toast(detail.watched
+      ? `“${detail.title}” marcado como visto`
+      : `“${detail.title}” desmarcado`, detail.watched ? "check" : "x");
+  } else if (detail.kind === "series-complete" && detail.watched) {
+    toast(`“${detail.title}” concluído! Boa maratona 🍿`, "check");
+  }
+});
+
+document.addEventListener("ayshacine:server-broken", event => {
+  const detail = event.detail || {};
+  const from = PROVIDERS.find(item => item.id === detail.from)?.label || "Servidor";
+  const to = PROVIDERS.find(item => item.id === detail.to)?.label || "outro servidor";
+  toast(`${from} não funciona aqui. Mudámos para ${to}.`, "info");
 });
 
 /* --------------------------------- Utilidades -------------------------------- */
@@ -675,14 +696,39 @@ async function loadContent(route, version, signal) {
       : `${titleOf(data, route.type)} — ${APP_NAME}`;
 
     if (route.name === "watch") {
-      const view = watchView(data, route.type, goBack);
-      setPage(view.node);
-
       const firstSeason = route.type === "tv"
         ? data.seasons?.find(item => item.season_number > 0)?.season_number ?? null
         : null;
-      saveContinueWatching(data, route.type, { season: firstSeason, episode: 1 });
+      // Retoma no próximo episódio não visto (não regressa ao episódio 1).
+      const resume = route.type === "tv"
+        ? getNextUnwatched(route.type, route.id, data.seasons)
+        : null;
+      const initialSelection = resume ?? { season: firstSeason, episode: 1 };
+      const preferredProvider = getPreferredProvider();
+      const usableProviders = PROVIDERS.filter(item => !isServerBroken(route.type, route.id, item.id));
+      const initialProvider =
+        (usableProviders.find(item => item.id === preferredProvider) || usableProviders[0] || PROVIDERS[0]).id;
+
+      const view = watchView(data, route.type, goBack, {
+        season: initialSelection.season,
+        episode: initialSelection.episode,
+        providerId: initialProvider
+      });
+      setPage(view.node);
+
+      const seriesCompleted = route.type === "tv" && !resume &&
+        Array.isArray(data.seasons) &&
+        data.seasons.some(season => season.season_number > 0) &&
+        data.seasons.filter(season => season.season_number > 0)
+          .every(season => Number.isInteger(season.episode_count) && season.episode_count > 0);
+      if (!seriesCompleted) saveContinueWatching(data, route.type, initialSelection);
       view.onProgress = selection => saveContinueWatching(data, route.type, selection);
+      view.onContinueChange = selection => {
+        if (selection) saveContinueWatching(data, route.type, selection);
+        else removeContinueWatching(route.type, route.id);
+      };
+      view.onProviderChange = providerId => setPreferredProvider(providerId);
+      view.onReportBroken = providerId => markServerBroken(route.type, route.id, providerId);
 
       if (route.type === "tv") {
         view.changeSeason = season => {
@@ -693,8 +739,10 @@ async function loadContent(route, version, signal) {
             if (error.name !== "AbortError" && isCurrent(version)) view.loadSeason([]);
           });
         };
-        if (Number.isInteger(firstSeason)) {
-          seasonDetails(route.id, firstSeason, signal).then(result => {
+        const initialSeasonToLoad = Number.isInteger(initialSelection.season)
+          ? initialSelection.season : firstSeason;
+        if (Number.isInteger(initialSeasonToLoad)) {
+          seasonDetails(route.id, initialSeasonToLoad, signal).then(result => {
             if (isCurrent(version)) view.loadSeason(result.episodes);
           }).catch(error => {
             if (error.name !== "AbortError" && isCurrent(version)) view.loadSeason([]);

@@ -161,3 +161,139 @@ export function addRecentSearch(query) {
 export function clearRecentSearches() {
   write(KEYS.recentSearches, []);
 }
+
+/* ----------------------- Episódios vistos + progresso ----------------------- */
+
+const WATCHED_KEY = "ayshacine:watched:v1";
+const PROVIDER_KEY = "ayshacine:preferred-provider:v1";
+const BROKEN_SERVERS_KEY = "ayshacine:broken-servers:v1";
+
+function readWatchedMap() {
+  const raw = read(WATCHED_KEY, {});
+  return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+}
+
+function watchedEpisodesOf(map, type, id) {
+  const value = map[`${type}:${id}`];
+  if (!Array.isArray(value)) return [];
+  return value.filter(v => typeof v === "string" && /^\d+:\d+$/.test(v));
+}
+
+export function getWatchedEpisodes(type, id) {
+  const safeId = validId(id);
+  if (!safeId || !isValidMediaType(type)) return [];
+  return watchedEpisodesOf(readWatchedMap(), type, safeId);
+}
+
+export function isEpisodeWatched(type, id, season, episode) {
+  if (!Number.isInteger(season) || !Number.isInteger(episode)) return false;
+  return getWatchedEpisodes(type, id).includes(`${season}:${episode}`);
+}
+
+export function setEpisodeWatched(type, id, season, episode, watched) {
+  const safeId = validId(id);
+  if (!safeId || !isValidMediaType(type) || !Number.isInteger(season) || !Number.isInteger(episode)) {
+    return false;
+  }
+  const key = `${type}:${safeId}`;
+  const item = `${season}:${episode}`;
+  const map = readWatchedMap();
+  const set = new Set(watchedEpisodesOf(map, type, safeId));
+  if (watched) set.add(item);
+  else set.delete(item);
+  map[key] = [...set].sort();
+  write(WATCHED_KEY, map);
+  return watched;
+}
+
+export function toggleEpisodeWatched(type, id, season, episode) {
+  const next = !isEpisodeWatched(type, id, season, episode);
+  return setEpisodeWatched(type, id, season, episode, next);
+}
+
+export function setSeasonWatched(type, id, season, episodeNumbers, watched) {
+  if (!Array.isArray(episodeNumbers)) return;
+  for (const episode of episodeNumbers) {
+    if (Number.isInteger(episode) && episode > 0) {
+      setEpisodeWatched(type, id, season, episode, watched);
+    }
+  }
+}
+
+// Próximo episódio não visto de uma série, usando as contagens de temporadas
+// dos detalhes do TMDB. Devolve null se está tudo visto (série concluída).
+export function getNextUnwatched(type, id, seasons) {
+  if (type !== "tv" || !Array.isArray(seasons)) return null;
+  const watched = new Set(getWatchedEpisodes(type, id));
+  const ordered = seasons
+    .filter(s => s && Number.isInteger(s.season_number) && s.season_number > 0 &&
+      Number.isInteger(s.episode_count) && s.episode_count > 0)
+    .sort((a, b) => a.season_number - b.season_number);
+  for (const season of ordered) {
+    for (let ep = 1; ep <= season.episode_count; ep++) {
+      if (!watched.has(`${season.season_number}:${ep}`)) {
+        return { season: season.season_number, episode: ep };
+      }
+    }
+  }
+  return null;
+}
+
+export function isMovieWatched(type, id) {
+  const safeId = validId(id);
+  if (!safeId || type !== "movie") return false;
+  return readWatchedMap()[`${type}:${safeId}`] === true;
+}
+
+export function setMovieWatched(type, id, watched) {
+  const safeId = validId(id);
+  if (!safeId || type !== "movie") return false;
+  const key = `${type}:${safeId}`;
+  const map = readWatchedMap();
+  if (watched) map[key] = true;
+  else delete map[key];
+  write(WATCHED_KEY, map);
+  return watched;
+}
+
+/* --------------------------- Servidores de vídeo --------------------------- */
+
+export function getPreferredProvider() {
+  const value = read(PROVIDER_KEY, null);
+  return typeof value === "string" && /^[a-z0-9_-]{1,24}$/i.test(value) ? value : null;
+}
+
+export function setPreferredProvider(providerId) {
+  if (typeof providerId === "string" && /^[a-z0-9_-]{1,24}$/i.test(providerId)) {
+    write(PROVIDER_KEY, providerId);
+  }
+}
+
+function readBrokenMap() {
+  const raw = read(BROKEN_SERVERS_KEY, {});
+  return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+}
+
+export function getBrokenServers(type, id) {
+  const safeId = validId(id);
+  if (!safeId || !isValidMediaType(type)) return [];
+  const value = readBrokenMap()[`${type}:${safeId}`];
+  return Array.isArray(value)
+    ? value.filter(v => typeof v === "string" && /^[a-z0-9_-]{1,24}$/i.test(v))
+    : [];
+}
+
+export function isServerBroken(type, id, providerId) {
+  return getBrokenServers(type, id).includes(providerId);
+}
+
+export function markServerBroken(type, id, providerId) {
+  const safeId = validId(id);
+  if (!safeId || !isValidMediaType(type) || typeof providerId !== "string") return;
+  const key = `${type}:${safeId}`;
+  const map = readBrokenMap();
+  const set = new Set(getBrokenServers(type, safeId));
+  set.add(providerId);
+  map[key] = [...set];
+  write(BROKEN_SERVERS_KEY, map);
+}

@@ -1,7 +1,11 @@
 import { imageUrl } from "./api.js";
 import { detailsHref, watchHref, moviesHref, seriesHref } from "./router.js";
-import { playbackUrl } from "./player.js";
-import { isInMyList, normalizeEntry, toggleMyList } from "./store.js";
+import { playbackUrl, PROVIDERS } from "./player.js";
+import {
+  isInMyList, normalizeEntry, toggleMyList,
+  isEpisodeWatched, toggleEpisodeWatched, setSeasonWatched, getNextUnwatched,
+  isMovieWatched, setMovieWatched, removeContinueWatching, isServerBroken
+} from "./store.js";
 
 export function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -39,7 +43,8 @@ const ICONS = {
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>',
   trash: '<path d="M4 7h16M10 7V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1L7 7"/>',
-  sparkles: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/>'
+  sparkles: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/>',
+  flag: '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>'
 };
 
 // Ícones de estrela/play são preenchidos; os restantes são de traço.
@@ -659,6 +664,30 @@ export function detailView(data, type, back) {
   const listBtn = bookmarkButton(data, type, "button secondary list-toggle-btn");
   listBtn.querySelector(".list-toggle-label")?.classList.remove("sr-only");
   actions.append(listBtn);
+
+  if (type === "movie") {
+    const watchedBtn = el("button", "button secondary watched-toggle-btn");
+    const renderWatchedBtn = () => {
+      const watched = isMovieWatched(type, data.id);
+      watchedBtn.classList.toggle("is-active", watched);
+      watchedBtn.setAttribute("aria-pressed", String(watched));
+      watchedBtn.replaceChildren(
+        icon(watched ? "check" : "clock"),
+        el("span", "", watched ? "Já viste" : "Já vi")
+      );
+    };
+    watchedBtn.addEventListener("click", () => {
+      const watched = setMovieWatched(type, data.id, !isMovieWatched(type, data.id));
+      if (watched) removeContinueWatching(type, data.id);
+      renderWatchedBtn();
+      document.dispatchEvent(new CustomEvent("ayshacine:watched-changed", {
+        detail: { kind: "movie", watched, title }
+      }));
+    });
+    renderWatchedBtn();
+    actions.append(watchedBtn);
+  }
+
   info.append(actions);
 
   const summary = el("section", "detail-summary");
@@ -746,7 +775,7 @@ export function detailView(data, type, back) {
 
 /* ---------------------------------- Assistir -------------------------------- */
 
-export function watchView(data, type, back) {
+export function watchView(data, type, back, options = {}) {
   const root = el("article", "watch-page");
   root.append(backButton(detailsHref(type, data.id), back));
   const heading = el("div", "watch-heading");
@@ -757,7 +786,14 @@ export function watchView(data, type, back) {
   const initialSeason = type === "tv" && Array.isArray(data.seasons)
     ? data.seasons.find(season => season.season_number > 0)?.season_number ?? null
     : null;
-  let selection = { season: initialSeason, episode: 1 };
+  let selection = {
+    season: Number.isInteger(options.season) ? options.season : initialSeason,
+    episode: Number.isInteger(options.episode) && options.episode > 0 ? options.episode : 1
+  };
+  let currentProvider = options.providerId || PROVIDERS[0]?.id || "myembed";
+  let lastEpisodes = [];
+  let seasonWatchBtn = null;
+  let seasonWatchLabel = null;
   let frame = null;
   let frameBox = null;
   let episodeButtons = new Map();
@@ -773,6 +809,9 @@ export function watchView(data, type, back) {
   root.loadSeason = () => {};
   root.changeSeason = () => {};
   root.onProgress = () => {};
+  root.onContinueChange = () => {};
+  root.onProviderChange = () => {};
+  root.onReportBroken = () => {};
 
   function selectEpisode(episodeNumber, { scroll = false } = {}) {
     if (!Number.isInteger(episodeNumber)) return;
@@ -783,7 +822,7 @@ export function watchView(data, type, back) {
       btn.setAttribute("aria-current", active ? "true" : "false");
       if (active && scroll) btn.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
     });
-    if (frame) frame.src = playbackUrl(type, data.id, selection);
+    if (frame) frame.src = playbackUrl(type, data.id, selection, currentProvider);
     playerStatus.textContent = type === "tv"
       ? `A reproduzir episódio ${selection.episode} da temporada ${selection.season}.`
       : "A reproduzir filme.";
@@ -791,16 +830,66 @@ export function watchView(data, type, back) {
     updateNavButtons();
   }
 
+  function computeNextContinue() {
+    const globalNext = type === "tv" ? getNextUnwatched(type, data.id, data.seasons) : null;
+    if (globalNext) return globalNext;
+    if (type !== "tv") return null;
+    const sorted = [...lastEpisodes].sort((a, b) => a.episode_number - b.episode_number);
+    const unwatched = sorted.find(ep => !isEpisodeWatched(type, data.id, selection.season, ep.episode_number));
+    if (unwatched) return { season: selection.season, episode: unwatched.episode_number };
+    const nextSeasons = (data.seasons || [])
+      .filter(season => season.season_number > selection.season)
+      .sort((a, b) => a.season_number - b.season_number);
+    return nextSeasons.length ? { season: nextSeasons[0].season_number, episode: 1 } : null;
+  }
+
+  function refreshSeasonWatchBtn() {
+    if (!seasonWatchBtn || !seasonWatchLabel) return;
+    const all = lastEpisodes.length > 0 &&
+      lastEpisodes.every(ep => isEpisodeWatched(type, data.id, selection.season, ep.episode_number));
+    seasonWatchBtn.classList.toggle("is-active", all);
+    seasonWatchBtn.setAttribute("aria-pressed", String(all));
+    seasonWatchLabel.textContent = all ? "Desmarcar temporada" : "Marcar temporada como vista";
+  }
+
+  function toggleWatched(episode, wrap, checkBtn) {
+    const watched = toggleEpisodeWatched(type, data.id, selection.season, episode.episode_number);
+    wrap.classList.toggle("is-watched", watched);
+    checkBtn.classList.toggle("is-active", watched);
+    checkBtn.setAttribute("aria-pressed", String(watched));
+    checkBtn.setAttribute("aria-label", watched
+      ? `Desmarcar episódio ${episode.episode_number} como visto`
+      : `Marcar episódio ${episode.episode_number} como visto`);
+    checkBtn.replaceChildren(icon(watched ? "check" : "plus"));
+    refreshSeasonWatchBtn();
+    const next = computeNextContinue();
+    root.onContinueChange?.(next);
+    document.dispatchEvent(new CustomEvent("ayshacine:watched-changed", {
+      detail: {
+        kind: next ? "episode" : "series-complete",
+        watched,
+        title: titleOf(data, type),
+        season: selection.season,
+        episode: episode.episode_number
+      }
+    }));
+  }
+
   function renderEpisodes(episodes) {
     clear(episodeList);
     episodeButtons = new Map();
-    if (!episodes?.length) {
+    lastEpisodes = Array.isArray(episodes) ? episodes : [];
+    if (!lastEpisodes.length) {
       episodeList.append(message("Episódios indisponíveis para esta temporada."));
       updateNavButtons();
+      refreshSeasonWatchBtn();
       return;
     }
-    for (const episode of episodes) {
+    for (const episode of lastEpisodes) {
       const label = episode.episode_number;
+      const watched = isEpisodeWatched(type, data.id, selection.season, label);
+      const wrap = el("div", `episode-item${watched ? " is-watched" : ""}`);
+
       const item = el("button", "episode-chip");
       item.type = "button";
       const num = el("span", "episode-num", String(label));
@@ -811,12 +900,23 @@ export function watchView(data, type, back) {
         `Reproduzir episódio ${label}: ${episode.name || "sem título"}`);
       item.addEventListener("click", () => selectEpisode(label));
       if (label === selection.episode) item.classList.add("is-active");
+
+      const check = el("button", `episode-check${watched ? " is-active" : ""}`);
+      check.type = "button";
+      check.append(icon(watched ? "check" : "plus"));
+      check.setAttribute("aria-pressed", String(watched));
+      check.setAttribute("aria-label", watched
+        ? `Desmarcar episódio ${label} como visto`
+        : `Marcar episódio ${label} como visto`);
+      check.addEventListener("click", () => toggleWatched(episode, wrap, check));
+
+      wrap.append(item, check);
       episodeButtons.set(label, item);
-      episodeList.append(item);
+      episodeList.append(wrap);
     }
     updateNavButtons();
+    refreshSeasonWatchBtn();
   }
-
   let prevBtn = null;
   let nextBtn = null;
   function updateNavButtons() {
@@ -845,7 +945,7 @@ export function watchView(data, type, back) {
       selection = { season: Number(select.value), episode: 1 };
       playerStatus.textContent = "A carregar episódios…";
       frameBox?.classList.remove("is-loaded");
-      if (frame) frame.src = playbackUrl(type, data.id, selection);
+      if (frame) frame.src = playbackUrl(type, data.id, selection, currentProvider);
       root.onProgress?.({ ...selection });
       root.changeSeason(selection.season);
     });
@@ -865,12 +965,33 @@ export function watchView(data, type, back) {
       if (idx >= 0 && idx < nums.length - 1) selectEpisode(nums[idx + 1], { scroll: true });
     }, "button secondary episode-nav");
     nextBtn.append(icon("arrowRight"));
-    controls.append(label, prevBtn, nextBtn);
+
+    seasonWatchBtn = button("", () => {
+      const all = lastEpisodes.length > 0 &&
+        lastEpisodes.every(ep => isEpisodeWatched(type, data.id, selection.season, ep.episode_number));
+      setSeasonWatched(type, data.id, selection.season,
+        lastEpisodes.map(ep => ep.episode_number), !all);
+      root.loadSeason(lastEpisodes);
+      const next = computeNextContinue();
+      root.onContinueChange?.(next);
+      document.dispatchEvent(new CustomEvent("ayshacine:watched-changed", {
+        detail: {
+          kind: next ? "episode" : "series-complete",
+          watched: !all,
+          title: titleOf(data, type),
+          season: selection.season
+        }
+      }));
+    }, "button secondary season-watch-btn");
+    seasonWatchLabel = el("span", "", "Marcar temporada como vista");
+    seasonWatchBtn.append(icon("check"), seasonWatchLabel);
+
+    controls.append(label, prevBtn, nextBtn, seasonWatchBtn);
     root.append(controls, episodeList);
     root.loadSeason = renderEpisodes;
   }
 
-  const url = playbackUrl(type, data.id, selection);
+  const url = playbackUrl(type, data.id, selection, currentProvider);
   if (url) {
     frameBox = el("div", "frame-box");
     const spinner = el("div", "player-spinner");
@@ -900,6 +1021,59 @@ export function watchView(data, type, back) {
       : "Boa sessão!";
     if (type === "tv") root.append(playerStatus);
 
+    const switcher = el("div", "server-switcher");
+    switcher.setAttribute("aria-label", "Escolher servidor de reprodução");
+    switcher.append(el("span", "server-label", "Servidor:"));
+    const serverButtons = new Map();
+
+    function refreshServerButtons() {
+      serverButtons.forEach((btn, providerId) => {
+        const provider = PROVIDERS.find(item => item.id === providerId);
+        const broken = isServerBroken(type, data.id, providerId);
+        const active = providerId === currentProvider;
+        btn.classList.toggle("is-active", active);
+        btn.classList.toggle("is-broken", broken);
+        btn.setAttribute("aria-pressed", String(active));
+        btn.setAttribute("aria-label", broken
+          ? `${provider?.label || providerId} (falhou neste título)`
+          : `Ver em ${provider?.label || providerId}`);
+      });
+    }
+
+    function switchProvider(providerId) {
+      if (!PROVIDERS.some(item => item.id === providerId)) return;
+      currentProvider = providerId;
+      const nextUrl = playbackUrl(type, data.id, selection, currentProvider);
+      if (frame && nextUrl) frame.src = nextUrl;
+      if (nextUrl) external.href = nextUrl;
+      frameBox?.classList.remove("is-loaded");
+      const provider = PROVIDERS.find(item => item.id === providerId);
+      playerStatus.textContent = `Servidor ${provider?.label || providerId} selecionado.`;
+      refreshServerButtons();
+      root.onProviderChange?.(currentProvider);
+    }
+
+    for (const provider of PROVIDERS) {
+      const chip = button(provider.label, () => switchProvider(provider.id), "server-chip");
+      serverButtons.set(provider.id, chip);
+      switcher.append(chip);
+    }
+    refreshServerButtons();
+    root.append(switcher);
+
+    const reportBtn = button("", () => {
+      const brokenId = currentProvider;
+      root.onReportBroken?.(brokenId);
+      const remaining = PROVIDERS.filter(item =>
+        item.id !== brokenId && !isServerBroken(type, data.id, item.id));
+      const next = remaining[0] || PROVIDERS.find(item => item.id !== brokenId) || PROVIDERS[0];
+      switchProvider(next.id);
+      document.dispatchEvent(new CustomEvent("ayshacine:server-broken", {
+        detail: { from: brokenId, to: next.id, title: titleOf(data, type) }
+      }));
+    }, "button secondary report-btn");
+    reportBtn.append(icon("flag"), el("span", "", "Este link não funciona"));
+
     const external = el("a", "button secondary");
     external.prepend(icon("external"));
     external.append(el("span", "", "Abrir no serviço externo"));
@@ -907,7 +1081,7 @@ export function watchView(data, type, back) {
     external.target = "_blank";
     external.rel = "noopener noreferrer";
     const actionsRow = el("div", "watch-actions");
-    actionsRow.append(external);
+    actionsRow.append(external, reportBtn);
     root.append(actionsRow);
   } else {
     root.append(message("Endereço de reprodução indisponível.", "error"));
