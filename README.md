@@ -29,6 +29,13 @@ HTML, CSS e JavaScript puros, instalável como PWA.
   YouTube em janela modal** quando o TMDB o disponibiliza.
 - **Reprodução** com spinner de carregamento, lista de episódios com
   anterior/seguinte, sinopse e guardar progresso.
+- **Servidores alternativos** no leitor (4 fornecedores externos): se um
+  falhar, muda de servidor sem sair da página; o botão "Este link não
+  funciona" memoriza a falha só para esse título e sugere o próximo, e a
+  tua preferência é lembrada entre sessões.
+- **Progresso por episódio:** marca episódios/temporadas como vistos
+  (✓ nos episódios; "Já vi" nos filmes) e o "Continuar a assistir" retoma
+  no próximo episódio não visto; série concluída sai da lista.
 - Cartões com classificação, tipo (Filme/Série), overlay de play ao
   passar o rato e botão rápido de Minha Lista.
 - Cabeçalho fixo com sombra ao rolar, navegação inferior em telemóvel,
