@@ -242,7 +242,7 @@ export function skeletonCards(count = 6) {
 
 /* ---------------------------------- Secções -------------------------------- */
 
-export function section(title, type, iconName = null) {
+export function section(title, type, iconName = null, href = null) {
   const wrapper = el("section", "catalog-section");
   const headingRow = el("div", "section-heading");
   const heading = el("h2", "");
@@ -253,6 +253,13 @@ export function section(title, type, iconName = null) {
   }
   heading.append(el("span", "", title));
   headingRow.append(heading);
+  if (href) {
+    const more = el("a", "section-more");
+    more.href = href;
+    more.append(el("span", "", "Ver tudo"), icon("arrowRight"));
+    headingRow.append(more);
+    headingRow.classList.add("has-more");
+  }
 
   const controls = el("div", "carousel-controls");
   const previous = button(null, () => {
