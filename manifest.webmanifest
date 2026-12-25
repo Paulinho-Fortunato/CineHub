@@ -1,13 +1,14 @@
 {
-  "name": "CineHub — Filmes e Séries",
-  "short_name": "CineHub",
-  "description": "Catálogo independente de filmes e séries.",
+  "name": "AyshaCine — Filmes e Séries",
+  "short_name": "AyshaCine",
+  "description": "Descobre, guarda e assiste a filmes e séries. O teu cinema, a tua história.",
   "lang": "pt",
   "start_url": "./#/",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#121212",
-  "background_color": "#121212",
+  "theme_color": "#0a0614",
+  "background_color": "#0a0614",
+  "categories": ["entertainment"],
   "icons": [
     {
       "src": "./assets/icons/icon-192.png",

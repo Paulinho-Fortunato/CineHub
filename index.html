@@ -2,55 +2,190 @@
 <html lang="pt">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0b0f">
-  <meta name="description" content="CineHub: catálogo independente de filmes e séries.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0614">
+  <meta name="description" content="AyshaCine — descobre, guarda e assiste a filmes e séries. O teu cinema, a tua história.">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="CineHub">
+  <meta name="apple-mobile-web-app-title" content="AyshaCine">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="AyshaCine">
+  <meta property="og:title" content="AyshaCine — Filmes e Séries">
+  <meta property="og:description" content="Descobre, guarda e assiste a filmes e séries. O teu cinema, a tua história.">
+  <meta property="og:image" content="./assets/icons/icon-512.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="AyshaCine — Filmes e Séries">
+  <meta name="twitter:description" content="Descobre, guarda e assiste a filmes e séries.">
+  <meta name="twitter:image" content="./assets/icons/icon-512.png">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;600;700;800&display=swap"></noscript>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;600;700;800&display=swap"></noscript>
   <link rel="stylesheet" href="./assets/css/styles.css">
-  <title>CineHub</title>
+  <title>AyshaCine — Filmes e Séries</title>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "AyshaCine",
+    "alternateName": "AyshaCine — Filmes e Séries",
+    "description": "Catálogo independente de filmes e séries.",
+    "inLanguage": "pt-PT"
+  }
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main">Saltar para o conteúdo</a>
 
-<header class="site-header">
+  <header class="site-header" id="site-header">
     <nav class="nav wrap" aria-label="Navegação principal">
-      <a class="brand" href="#/" aria-label="CineHub — página inicial">CineHub</a>
-      <a class="home-link" href="#/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-7 8 7"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/></svg><span>Início</span></a>
-      <form id="search-form" class="search-form" role="search">
-        <label for="search-input" class="sr-only">Pesquisar filmes e séries</label>
-        <input id="search-input" type="search" placeholder="Pesquisar filmes e séries"
-               autocomplete="off" enterkeyhint="search">
-        <button type="submit" aria-label="Pesquisar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Pesquisar</span></button>
-      </form>
+      <a class="brand" href="#/" aria-label="AyshaCine — página inicial">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" data-icon="play"><path d="m8 5 11 7-11 7z"/></svg>
+        </span>
+        <span class="brand-name"><span class="brand-first">Aysha</span><span class="brand-second">Cine</span></span>
+        <span class="brand-tagline">o teu cinema, a tua história</span>
+      </a>
+
+      <div class="nav-links">
+        <a class="nav-link" data-nav="home" href="#/">
+          <svg viewBox="0 0 24 24" data-icon="home"><path d="m4 11 8-7 8 7"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/></svg>
+          <span>Início</span>
+        </a>
+        <a class="nav-link" data-nav="movies" href="#/movies">
+          <svg viewBox="0 0 24 24" data-icon="film"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4"/></svg>
+          <span>Filmes</span>
+        </a>
+        <a class="nav-link" data-nav="series" href="#/series">
+          <svg viewBox="0 0 24 24" data-icon="tv"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="m8 3 4 4 4-4"/></svg>
+          <span>Séries</span>
+        </a>
+        <a class="nav-link" data-nav="list" href="#/list">
+          <svg viewBox="0 0 24 24" data-icon="bookmark"><path d="M7 3h10a1 1 0 0 1 1 1v17l-6-4-6 4V4a1 1 0 0 1 1-1z"/></svg>
+          <span>Minha Lista</span>
+        </a>
+      </div>
+
+      <div class="search-box" id="search-box">
+        <form id="search-form" class="search-form" role="search" autocomplete="off">
+          <label for="search-input" class="sr-only">Pesquisar filmes e séries</label>
+          <input id="search-input" type="search" placeholder="Pesquisar filmes, séries…"
+                 autocomplete="off" enterkeyhint="search"
+                 aria-autocomplete="list" aria-controls="search-suggestions" aria-expanded="false">
+          <span class="search-kbd" aria-hidden="true">/</span>
+          <button type="submit" aria-label="Pesquisar">
+            <svg viewBox="0 0 24 24" data-icon="search"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <span>Pesquisar</span>
+          </button>
+        </form>
+        <button id="search-clear" class="search-clear" type="button" aria-label="Limpar pesquisa" hidden>
+          <svg viewBox="0 0 24 24" data-icon="x"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+        <div id="search-suggestions" class="suggestions" role="listbox" aria-label="Sugestões de pesquisa" hidden></div>
+      </div>
     </nav>
   </header>
 
-<main id="main" class="wrap" tabindex="-1">
-    <h1>CineHub</h1>
+  <main id="main" class="wrap" tabindex="-1">
+    <h1>AyshaCine</h1>
     <p class="status" role="status">A iniciar aplicação…</p>
   </main>
 
-<footer class="footer wrap" aria-label="Créditos">
-    <div class="credits">
-      <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer"
-         aria-label="The Movie Database">
-        <img src="https://files.readme.io/29c6fee-blue_short.svg"
-             width="78" height="57" alt="TMDB">
-      </a>
-      <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+  <footer class="footer wrap" aria-label="Créditos">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="#/" aria-label="AyshaCine — página inicial">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" data-icon="play"><path d="m8 5 11 7-11 7z"/></svg>
+          </span>
+          <span class="brand-name"><span class="brand-first">Aysha</span><span class="brand-second">Cine</span></span>
+        </a>
+        <p class="footer-tagline">o teu cinema, a tua história</p>
+        <p>Catálogo independente de filmes e séries. A reprodução, quando disponibilizada,
+           depende de um serviço externo e dos respetivos direitos.</p>
+      </div>
+
+      <div class="footer-links">
+        <nav class="footer-col" aria-label="Explorar">
+          <h3>Explorar</h3>
+          <a href="#/">Início</a>
+          <a href="#/movies">Filmes</a>
+          <a href="#/series">Séries</a>
+          <a href="#/list">Minha Lista</a>
+        </nav>
+        <nav class="footer-col" aria-label="Atalhos">
+          <h3>Atalhos</h3>
+          <a href="#/search">Pesquisar</a>
+          <a href="#/movies">Lançamentos</a>
+          <a href="#/series">Séries populares</a>
+        </nav>
+        <div class="footer-col">
+          <h3>Créditos</h3>
+          <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDB</a>
+          <a href="https://developer.themoviedb.org/docs" target="_blank" rel="noopener noreferrer">API do TMDB</a>
+        </div>
+      </div>
     </div>
-    <p>CineHub é um projeto independente. Os dados e imagens do catálogo são fornecidos pelo TMDB.
-       A reprodução, quando disponibilizada, depende de um serviço externo e dos respetivos direitos.</p>
+
+    <div class="footer-bottom">
+      <div class="credits">
+        <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer"
+           aria-label="The Movie Database">
+          <img src="https://files.readme.io/29c6fee-blue_short.svg"
+               width="78" height="57" alt="TMDB" loading="lazy">
+        </a>
+        <p>This product uses the TMDB API but is not endorsed or certified by TMDB.
+           Os dados e imagens do catálogo são fornecidos pelo TMDB.</p>
+      </div>
+      <span class="spacer"></span>
+      <p>© <span id="footer-year">2026</span> AyshaCine. Projeto independente.</p>
+    </div>
   </footer>
 
-<script type="module" src="./assets/js/app.js"></script>
+  <nav class="bottom-nav" aria-label="Navegação inferior">
+    <ul class="bottom-nav-list">
+      <li>
+        <a data-nav="home" href="#/">
+          <svg viewBox="0 0 24 24" data-icon="home"><path d="m4 11 8-7 8 7"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/></svg>
+          <span>Início</span>
+        </a>
+      </li>
+      <li>
+        <a data-nav="movies" href="#/movies">
+          <svg viewBox="0 0 24 24" data-icon="film"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4"/></svg>
+          <span>Filmes</span>
+        </a>
+      </li>
+      <li>
+        <button type="button" id="bottom-search">
+          <svg viewBox="0 0 24 24" data-icon="search"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <span>Pesquisar</span>
+        </button>
+      </li>
+      <li>
+        <a data-nav="series" href="#/series">
+          <svg viewBox="0 0 24 24" data-icon="tv"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="m8 3 4 4 4-4"/></svg>
+          <span>Séries</span>
+        </a>
+      </li>
+      <li>
+        <a data-nav="list" href="#/list">
+          <svg viewBox="0 0 24 24" data-icon="bookmark"><path d="M7 3h10a1 1 0 0 1 1 1v17l-6-4-6 4V4a1 1 0 0 1 1-1z"/></svg>
+          <span>Lista</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  <button id="back-to-top" class="back-to-top" type="button" aria-label="Voltar ao topo">
+    <svg viewBox="0 0 24 24" data-icon="arrowUp"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+  </button>
+
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="false"></div>
+
+  <script type="module" src="./assets/js/app.js"></script>
 </body>
 </html>
