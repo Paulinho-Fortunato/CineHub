@@ -2,7 +2,7 @@
 // (ex.: py -m http.server 8000), onde não existe a função /api/tmdb.
 //
 // Em produção o token NUNCA está no browser: vive na variável de
-// ambiente TMDB_READ_TOKEN da Vercel e só a função api/tmdb/[...path].js
+// ambiente TMDB_READ_TOKEN da Vercel e só a função api/tmdb.js
 // o utiliza, no servidor. Consulta o README.
 //
 // Para o fallback local: copia este ficheiro para config.js (mesma pasta,
