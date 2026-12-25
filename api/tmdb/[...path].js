@@ -19,6 +19,38 @@ function json(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
+function safeDecode(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+// A forma como a Vercel entrega o catch-all varia: req.query.path pode ser
+// ["movie","popular"], ["movie/popular"] ou "movie/popular", e req.url pode
+// vir reescrito para o ficheiro da função. Normalizamos todas as formas a
+// partir do caminho real do pedido, com o parâmetro query como recurso.
+function parseSegments(req, incoming) {
+  const parts = incoming.pathname.split("/").filter(Boolean).map(safeDecode);
+  const tmdbIndex = parts.indexOf("tmdb");
+  let fromPath = tmdbIndex >= 0 ? parts.slice(tmdbIndex + 1) : parts;
+  if (fromPath.length === 1 && fromPath[0].includes("[")) fromPath = [];
+  if (fromPath.length && ALLOWED_ROOTS.has(fromPath[0])) {
+    return fromPath.filter(Boolean);
+  }
+
+  const raw = req.query?.path;
+  if (raw != null) {
+    const list = Array.isArray(raw) ? raw : [raw];
+    return list
+      .flatMap(part => String(part).split("/"))
+      .map(safeDecode)
+      .filter(Boolean);
+  }
+  return fromPath;
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== "GET") {
     json(res, 405, { status_message: "Método não permitido." });
@@ -33,13 +65,8 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  // req.query.path: segmentos do catch-all (ex.: ["movie", "550"]).
   const incoming = new URL(req.url, "http://localhost");
-  let segments = Array.isArray(req.query?.path)
-    ? req.query.path
-    : incoming.pathname.replace(/^\/api\/tmdb\/?/, "").split("/").filter(Boolean);
-
-  segments = segments.map(part => decodeURIComponent(String(part)));
+  const segments = parseSegments(req, incoming);
   if (
     !segments.length ||
     !ALLOWED_ROOTS.has(segments[0]) ||
