@@ -56,10 +56,10 @@ As rotas usam fragmentos (`#`), pelo que uma visita direta carrega
 O token do TMDB **nunca está no código nem no browser**. Em produção vive
 apenas na variável de ambiente **`TMDB_READ_TOKEN`** do projeto Vercel
 (definida como *Sensitive* para production, preview e development) e é
-usado, só no servidor, pela função `api/tmdb/[...path].js`, que faz proxy
+usado, só no servidor, pela função `api/tmdb.js`, que faz proxy
 para `https://api.themoviedb.org/3/...` com lista branda de caminhos
 (movie, tv, search, trending, genre, discover). O cliente pede apenas
-`/api/tmdb/...`.
+`/api/tmdb?path=<caminho>`.
 
 Para gerar/rodar o token: conta no TMDB em
 https://developer.themoviedb.org/docs/getting-started e obtém o **API
@@ -97,7 +97,7 @@ com `.env.local`.
 ## Publicação
 
 Na Vercel: importa o repositório GitHub, define a variável
-`TMDB_READ_TOKEN` (Sensitive) e publica. A função em `api/tmdb/[...path].js`
+`TMDB_READ_TOKEN` (Sensitive) e publica. A função em `api/tmdb.js`
 é detetada automaticamente; não há build nem comando de instalação.
 **Não incluas `assets/js/config.js` no deploy** — ele não é necessário
 em produção e exporia a credencial.

@@ -2,8 +2,13 @@
 //
 // O token vive apenas na variável de ambiente TMDB_READ_TOKEN do projeto
 // Vercel: nunca é enviado para o browser nem fica no repositório.
-// O cliente pede /api/tmdb/<caminho> e esta função acrescenta a
-// autenticação antes de chamar https://api.themoviedb.org/3/<caminho>.
+// O cliente pede /api/tmdb?path=/movie/popular&language=pt-PT&page=1 e esta
+// função acrescenta a autenticação antes de chamar
+// https://api.themoviedb.org/3/movie/popular?language=pt-PT&page=1.
+//
+// Nota: uma única função com o caminho por parâmetro, em vez de catch-all
+// ([...path].js): neste projeto a rota catch-all devolvia 404 NOT_FOUND
+// da própria Vercel, sem executar a função.
 //
 // Segurança: só GET, só os prefixos usados pela app, segmentos simples
 // (sem "..") e nenhuma credencial continua na resposta.
@@ -27,28 +32,21 @@ function safeDecode(value) {
   }
 }
 
-// A forma como a Vercel entrega o catch-all varia: req.query.path pode ser
-// ["movie","popular"], ["movie/popular"] ou "movie/popular", e req.url pode
-// vir reescrito para o ficheiro da função. Normalizamos todas as formas a
-// partir do caminho real do pedido, com o parâmetro query como recurso.
+// O caminho chega sempre por req.query.path (ex.: "/movie/popular"),
+// mas aceita também array ou valor sem barra inicial, por robustez.
 function parseSegments(req, incoming) {
-  const parts = incoming.pathname.split("/").filter(Boolean).map(safeDecode);
-  const tmdbIndex = parts.indexOf("tmdb");
-  let fromPath = tmdbIndex >= 0 ? parts.slice(tmdbIndex + 1) : parts;
-  if (fromPath.length === 1 && fromPath[0].includes("[")) fromPath = [];
-  if (fromPath.length && ALLOWED_ROOTS.has(fromPath[0])) {
-    return fromPath.filter(Boolean);
+  let raw = req.query?.path ?? incoming.searchParams.get("path");
+  if (raw == null) {
+    // Último recurso: /api/tmdb/<restante> escrito diretamente no URL.
+    const parts = incoming.pathname.split("/").filter(Boolean).map(safeDecode);
+    const idx = parts.indexOf("tmdb");
+    return idx >= 0 ? parts.slice(idx + 1).filter(Boolean) : [];
   }
-
-  const raw = req.query?.path;
-  if (raw != null) {
-    const list = Array.isArray(raw) ? raw : [raw];
-    return list
-      .flatMap(part => String(part).split("/"))
-      .map(safeDecode)
-      .filter(Boolean);
-  }
-  return fromPath;
+  const list = Array.isArray(raw) ? raw : [raw];
+  return list
+    .flatMap(part => String(part).split("/"))
+    .map(safeDecode)
+    .filter(Boolean);
 }
 
 module.exports = async function handler(req, res) {
@@ -97,8 +95,8 @@ module.exports = async function handler(req, res) {
   const body = await upstream.text();
   res.statusCode = upstream.status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
-  // Listas/detalhes do TMDB são estáveis por minutos; claro para respostas
-  // de erro para não eternizarmos um 429/500.
+  // Listas/detalhes do TMDB são estáveis por minutos; não cachear erros
+  // para não eternizarmos um 429/500.
   res.setHeader(
     "Cache-Control",
     upstream.ok ? "public, s-maxage=60, stale-while-revalidate=300" : "no-store"

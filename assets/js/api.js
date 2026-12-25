@@ -73,7 +73,7 @@ async function request(path, params = {}, signal) {
 
   let response;
   try {
-    response = await fetch(`${PROXY_BASE}${path}?${search}`, {
+    response = await fetch(`${PROXY_BASE}?path=${encodeURIComponent(path)}&${search}`, {
       signal,
       headers: { Accept: "application/json" }
     });

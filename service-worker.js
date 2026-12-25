@@ -1,4 +1,4 @@
-const VERSION = "ayshacine-v5";
+const VERSION = "ayshacine-v6";
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 const IMAGES = `${VERSION}-images`;

@@ -55,7 +55,7 @@
     }
   ],
   "functions": {
-    "api/tmdb/[...path].js": {
+    "api/tmdb.js": {
       "maxDuration": 10
     }
   }
