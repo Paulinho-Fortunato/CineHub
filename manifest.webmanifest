@@ -6,8 +6,8 @@
   "start_url": "./#/",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#0a0614",
-  "background_color": "#0a0614",
+  "theme_color": "#04070c",
+  "background_color": "#04070c",
   "categories": ["entertainment"],
   "icons": [
     {
